@@ -3,7 +3,7 @@ post_install() {
     udevadm control --reload-rules 2>/dev/null
     udevadm trigger 2>/dev/null
     echo ":: Reconnect your Flydigi controller/receiver for the new permissions to take effect."
-    echo ":: Run 'flydigi-config' to launch the GUI, or 'flydigi-config demo' to try without hardware."
+    echo ":: Run 'flydigi-linux' to launch the GUI, or 'flydigi-linux demo' to try without hardware."
 }
 
 post_upgrade() {
