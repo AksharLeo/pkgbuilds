@@ -1,6 +1,6 @@
 # Maintainer: aksharleo
 pkgname=flydigi-linux-git
-pkgver=r1.0000000
+pkgver=v0.1.5
 pkgrel=1
 pkgdesc="Linux configuration tool for Flydigi controllers (Direwolf 4) — GTK 4 GUI with profile management, gyro-to-mouse, macros, and vibration control"
 arch=('any')
