@@ -1,0 +1,4 @@
+[flydigi-linux-git]
+source = "git"
+git = "https://github.com/AksharLeo/Flydigi-Linux.git"
+branch = "main"
