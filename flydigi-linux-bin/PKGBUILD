@@ -1,7 +1,7 @@
 # Maintainer: aksharleo
 pkgname=flydigi-linux-bin
-pkgver=0.1.5
-pkgrel=2
+pkgver=0.2.0
+pkgrel=1
 pkgdesc="Linux configuration tool for Flydigi controllers (Direwolf 4) — GTK 4 GUI with profile management, gyro-to-mouse, macros, and vibration control"
 arch=('any')
 url="https://github.com/AksharLeo/Flydigi-Linux"
@@ -20,7 +20,7 @@ options=('!strip')
 install=flydigi-linux-bin.install
 source=("${url}/releases/download/v${pkgver}/flydigi-linux_${pkgver}_all.deb"
         "${pkgname}-LICENSE::${url}/raw/refs/tags/v${pkgver}/LICENSE")
-sha256sums=('31129a0cab950c8aefeddfcc5d86611d75ad2cdfb70c73866e60e006b6f43fd3'
+sha256sums=('69047943de1d6e854aa28be715bfddbf106c3ca8ff70dcd6ffd4ca9fff16d126'
             '3972dc9744f6499f0f9b2dbf76696f2ae7ad8af9b23dde66d6af86c9dfb36986')
 
 package() {
