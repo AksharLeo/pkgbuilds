@@ -1,6 +1,6 @@
 # Maintainer: aksharleo
 pkgname=omen-fan-git
-pkgver=r1.0000000
+pkgver=r30.dc2aa13
 pkgrel=1
 pkgdesc="Utility and daemon to control fans in HP Omen laptops (includes omen-fan-mode for profile switching)"
 arch=('any')
