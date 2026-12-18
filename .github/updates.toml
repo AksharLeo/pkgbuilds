@@ -1,0 +1,6 @@
+# Scheduled runs and manual runs using "configured".
+channel = "stable"
+
+[packages]
+hydralauncher-gameonedev-bin = "prerelease"
+# equicord-installer-bin = "prerelease"

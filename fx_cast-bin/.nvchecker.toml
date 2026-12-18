@@ -1,5 +1,5 @@
 [fx_cast-bin]
-source = "github"
+source = "github_asset"
 github = "hensm/fx_cast"
-use_max_tag = true
 prefix = "v"
+asset_regex = 'fx_cast_bridge-{version}-x64\.deb'

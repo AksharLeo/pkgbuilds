@@ -1,5 +1,5 @@
 [flydigi-linux-bin]
 source = "github"
 github = "AksharLeo/Flydigi-Linux"
-use_max_tag = true
+use_max_release = true
 prefix = "v"

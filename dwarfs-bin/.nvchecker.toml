@@ -1,5 +1,5 @@
 [dwarfs-bin]
 source = "github"
 github = "mhx/dwarfs"
-use_max_tag = true
+use_max_release = true
 prefix = "v"

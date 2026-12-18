@@ -1,12 +1,13 @@
 pkgbase = equicord-installer-bin
 	pkgdesc = Equilotl is the CLI Installer for Equicord
-	pkgver = 2.4.4_pre3
+	pkgver = 2.4.4pre2
 	pkgrel = 1
+	epoch = 1
 	url = https://github.com/Equicord/Equilotl
 	install = equicord-installer-bin.install
 	arch = x86_64
 	license = GPL3
-	source = Equilotl::https://github.com/Equicord/Equilotl/releases/download/v2.2.6/EquilotlCli-linux
-	sha256sums = 5179bff47736c9d0e2df8367798d7c743d221c403f6c9262f8571f34d3383ed1
+	source = Equilotl-2.4.4pre2::https://github.com/Equicord/Equilotl/releases/download/v2.4.4-pre2/EquilotlCli-linux
+	sha256sums = dc46b7dcce3efd8ac7c1e69f9284a9042b26586378677ee42c4d7cb004380fcb
 
 pkgname = equicord-installer-bin

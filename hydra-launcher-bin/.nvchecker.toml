@@ -1,5 +1,5 @@
 [hydra-launcher-bin]
-source = "github"
+source = "github_asset"
 github = "hydralauncher/hydra"
-use_max_tag = true
 prefix = "v"
+asset_regex = 'Hydra-Neo-{version}-[0-9a-f]+-amd64\.deb'

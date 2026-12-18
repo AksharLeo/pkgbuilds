@@ -1,5 +1,5 @@
 [equicord-installer-bin]
-source = "github"
+source = "github_asset"
 github = "Equicord/Equilotl"
-use_max_tag = true
 prefix = "v"
+asset_regex = 'EquilotlCli-linux'

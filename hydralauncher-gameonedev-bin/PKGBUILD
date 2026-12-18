@@ -1,58 +1,27 @@
 # Maintainer: aksharleo
 
 pkgname=hydralauncher-gameonedev-bin
-pkgver=4.4.3
-_pkgver=${pkgver/_/-}
+pkgver=5.0.2beta.1
+_pkgver=5.0.2-beta.1
 pkgrel=1
-pkgdesc="Hydra Launcher (GameOneDev Fork) - An open-source gaming platform"
+pkgdesc="Hydra Neo game launcher (GameOneDev fork)"
 arch=('x86_64')
 url="https://github.com/GameOneDev/hydra"
-license=('MIT')
+license=('LicenseRef-Apache-2.0-with-Commons-Clause')
 provides=("hydralauncher" "hydra-launcher")
 conflicts=("hydralauncher" "hydralauncher-bin" "hydralauncher-git" "hydra-launcher" "hydra-launcher-bin")
 replaces=("hydralauncher" "hydralauncher-bin" "hydralauncher-git" "hydra-launcher" "hydra-launcher-bin")
-depends=('alsa-lib'
-         'at-spi2-core'
-         'bash'
-         'cairo'
-         'dbus'
-         'expat'
-         'gcc-libs'
-         'gdk-pixbuf2'
-         'glib2'
-         'glibc'
-         'gtk3'
-         'hicolor-icon-theme'
-         'libcups'
-         'libdrm'
-         'libx11'
-         'libxcb'
-         'libxcomposite'
-         'libxdamage'
-         'libxext'
-         'libxfixes'
-         'libxkbcommon'
-         'libxrandr'
-         'libxrender'
-         'mesa'
-         'nspr'
-         'nss'
-         'pango'
-         'zlib')
+depends=('alsa-lib' 'dav1d' 'fontconfig' 'gcc-libs' 'gdk-pixbuf2' 'glib2' 'glibc'
+         'gtk3' 'hicolor-icon-theme' 'libpipewire' 'libsoup3' 'libva' 'libvdpau'
+         'libx11' 'libxcb' 'libxkbcommon' 'libxkbcommon-x11' 'openssl'
+         'systemd-libs' 'webkit2gtk-4.1' 'zlib')
 options=('!strip')
-source=("${url}/releases/download/v${_pkgver}/hydralauncher-${_pkgver}-linux-amd64.deb"
-        "${pkgname}-LICENSE::${url}/raw/refs/tags/v${_pkgver}/LICENSE")
-sha256sums=('c00c505d470aea30f33a4640e921d6c35335393703ccd8e81c767e905215ff5e'
-            '32619612c2e0223e86c4908747ec14bef64c3c423fee80910c1aa944769b66f9')
+source=("${url}/releases/download/v${_pkgver}/Hydra-${_pkgver}-linux-amd64.deb")
+sha256sums=('eec1565dc69bd1b0a13c81cf213e24c51fec9e1e290e056afb2affc9d017fa3a')
 
 package() {
-    bsdtar -xf data.tar.xz -C "${pkgdir}" --no-same-permissions
-    
-    install -d "${pkgdir}/usr/bin"
-    ln -s "/opt/Hydra/hydralauncher" "${pkgdir}/usr/bin/hydralauncher"
-    
-    # Install license
-    if [ -f "${srcdir}/${pkgname}-LICENSE" ]; then
-        install -Dm644 "${srcdir}/${pkgname}-LICENSE" "${pkgdir}/usr/share/licenses/${pkgname}/LICENSE"
-    fi
+    bsdtar -xf data.tar.xz -C "${pkgdir}" --no-same-permissions --no-same-owner
+    test -x "${pkgdir}/opt/hydra-neo/hydra" || return 1
+    ln -s /opt/hydra-neo/hydra "${pkgdir}/usr/bin/hydralauncher"
+    install -Dm644 "${pkgdir}/opt/hydra-neo/LICENSE" "${pkgdir}/usr/share/licenses/${pkgname}/LICENSE"
 }

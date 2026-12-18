@@ -4,51 +4,26 @@
 # Contributor: Fhilipe Coelho <fhilipecoelho.dev@gmail.com>
 
 pkgname=hydra-launcher-bin
-pkgver=4.4.3
+pkgver=5.0.2
+_pkgver=5.0.2
+_build=0439e44
 pkgrel=1
-pkgdesc="Hydra Launcher is an open-source gaming platform created to be the single tool that you need in order to manage your gaming library."
+pkgdesc="Hydra Neo game launcher"
 arch=('x86_64')
 url="https://github.com/hydralauncher/hydra"
-license=('MIT')
+license=('LicenseRef-Apache-2.0-with-Commons-Clause')
 provides=("${pkgname%-bin}")
-depends=('alsa-lib'
-         'at-spi2-core'
-         'bash'
-         'cairo'
-         'dbus'
-         'expat'
-         'gcc-libs'
-         'gdk-pixbuf2'
-         'glib2'
-         'glibc'
-         'gtk3'
-         'hicolor-icon-theme'
-         'libcups'
-         'libdrm'
-         'libx11'
-         'libxcb'
-         'libxcomposite'
-         'libxdamage'
-         'libxext'
-         'libxfixes'
-         'libxkbcommon'
-         'libxrandr'
-         'libxrender'
-         'mesa'
-         'nspr'
-         'nss'
-         'pango'
-         'zlib')
+depends=('alsa-lib' 'dav1d' 'fontconfig' 'gcc-libs' 'gdk-pixbuf2' 'glib2' 'glibc'
+         'gtk3' 'hicolor-icon-theme' 'libpipewire' 'libsoup3' 'libva' 'libvdpau'
+         'libx11' 'libxcb' 'libxkbcommon' 'libxkbcommon-x11' 'openssl'
+         'systemd-libs' 'webkit2gtk-4.1' 'zlib')
 options=('!strip')
-source=("${url}/releases/download/v${pkgver}/hydralauncher_${pkgver}_amd64.deb"
-        "${pkgname}-LICENSE::${url}/raw/refs/tags/v${pkgver}/LICENSE")
-sha256sums=('1091b3f2770b9f3669e57d6eba74a9aa226fb60852dbb9af8a848c7c3c86d458'
-            '32619612c2e0223e86c4908747ec14bef64c3c423fee80910c1aa944769b66f9')
+source=("${url}/releases/download/v${_pkgver}/Hydra-Neo-${_pkgver}-${_build}-amd64.deb")
+sha256sums=('ee5c4b872791c106308fa27e09f8dc6e0fd6eb971daa1628bd189baedc63ede5')
 
 package() {
-    bsdtar -xf data.tar.xz -C "${pkgdir}" --no-same-permissions
-    install -d "${pkgdir}/usr/bin"
-    ln -s /opt/Hydra/hydralauncher -t "${pkgdir}/usr/bin"
-    install -Dm644 "${pkgname}-LICENSE" "${pkgdir}/usr/share/licenses/${pkgname}/LICENSE"
+    bsdtar -xf data.tar.xz -C "${pkgdir}" --no-same-permissions --no-same-owner
+    test -x "${pkgdir}/opt/hydra-neo/hydra" || return 1
+    ln -s /opt/hydra-neo/hydra "${pkgdir}/usr/bin/hydralauncher"
+    install -Dm644 "${pkgdir}/opt/hydra-neo/LICENSE" "${pkgdir}/usr/share/licenses/${pkgname}/LICENSE"
 }
-

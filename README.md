@@ -5,20 +5,53 @@ This repository contains PKGBUILDs for some Arch Linux packages I use, and I wil
 > [!NOTE]
 > This repository setup and its automated workflows were generated with the help of AI.
 
-## How it works
+## Automatic updates
 
-The initial `PKGBUILD` files were pulled directly from the [Arch User Repository (AUR)](https://aur.archlinux.org/). However, **this repository no longer depends on the AUR for downloads**. 
+[Update PKGBUILDs](.github/workflows/update.yml) checks tracked packages every four hours. It runs up to four upstream checks at once. Each update gets a temporary directory for downloads, checksum generation and metadata checks. Only validated changes to `PKGBUILD` and `.SRCINFO` go into the `auto-updates` pull request.
 
-Instead of waiting for AUR maintainers to update their packages, this repository uses a **GitHub Actions workflow** (powered by `nvchecker`) to automatically monitor the original upstream sources (like GitHub releases or official websites) for new versions. 
+The job summary lists each package, its channel and its result. **Held** means pacman would treat the candidate as the same version or a downgrade. **Failed** means a check or update could not be validated. The workflow proposes successful updates first, then marks the run as failed so errors remain visible. Checksums verify the downloaded files. CI does not build or launch each application.
 
-*(Note: Packages like `antigravity` scrape their official websites directly. In all cases, the actual app downloads come directly from the official developers' servers!)*
+### Choosing a release channel
 
-When an upstream update is detected, the workflow automatically:
-1. Bumps the `pkgver`
-2. Resets `pkgrel` to 1
-3. Recalculates all checksums via `updpkgsums`
-4. Regenerates `.SRCINFO`
-5. Opens a Pull Request for review
+For a single run, open **Actions → Update PKGBUILDs → Run workflow** and choose a channel.
+
+| Choice | Behavior |
+| --- | --- |
+| `configured` | Use the same defaults and package overrides as scheduled runs. |
+| `stable` | Accept numeric releases only and exclude GitHub prereleases. |
+| `prerelease` | Allow both stable releases and prereleases. |
+
+To change scheduled runs, edit [`.github/updates.toml`](.github/updates.toml). For example, allow prereleases for one package while keeping the rest on stable.
+
+```toml
+channel = "stable"
+
+[packages]
+hydralauncher-gameonedev-bin = "prerelease"
+```
+
+Explicit manual choices override all package settings for that run. Switching to stable leaves an existing prerelease in place until a newer stable version is available. Git packages continue tracking commits in every channel. Version constraints such as JDK 21 still apply.
+
+### Running locally on Arch
+
+Install `base-devel`, `git`, `nvchecker` and `pacman-contrib`. Run these commands as a regular user from the repository root.
+
+```bash
+# Preview available versions without changing recipes
+python .github/scripts/update.py --check-only
+python .github/scripts/update.py --check-only --channel prerelease
+
+# Apply the configured updates locally and review the result
+python .github/scripts/update.py
+git diff
+
+# Run the offline regression tests
+python -B -m unittest discover -s .github/scripts
+```
+
+Each tracked package needs a `.nvchecker.toml` entry named after its directory. For releases that sometimes omit Linux binaries, the repository's `github_asset` source matches `asset_regex` against published filenames. Use `{version}` for the tag without its prefix. The updater loads this source automatically.
+
+An optional package-local `update.sh` runs in the temporary directory after the version bump and before `updpkgsums`. It receives the original upstream version as `$1` and the reported URL as `$2` (possibly empty). Exit nonzero if required metadata is missing. See [Hydra](hydra-launcher-bin/update.sh) and [Antigravity](antigravity/update.sh).
 
 ## Installation via Paru
 

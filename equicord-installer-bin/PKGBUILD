@@ -2,18 +2,20 @@
 # Contributor: creations
 pkgname=equicord-installer-bin
 _pkgname=equilotlcli
-pkgver=2.4.4_pre3
+epoch=1
+pkgver=2.4.4pre2
+_pkgver=2.4.4-pre2
 pkgrel=1
 pkgdesc='Equilotl is the CLI Installer for Equicord'
 license=('GPL3')
 arch=('x86_64')
 url="https://github.com/Equicord/Equilotl"
 install=equicord-installer-bin.install
-source=("Equilotl::https://github.com/Equicord/Equilotl/releases/download/v2.2.6/EquilotlCli-linux")
-sha256sums=('5179bff47736c9d0e2df8367798d7c743d221c403f6c9262f8571f34d3383ed1')
+source=("Equilotl-$pkgver::https://github.com/Equicord/Equilotl/releases/download/v${_pkgver}/EquilotlCli-linux")
+sha256sums=('dc46b7dcce3efd8ac7c1e69f9284a9042b26586378677ee42c4d7cb004380fcb')
 
 package() {
-    install -Dm755 Equilotl "${pkgdir}/usr/bin/equicord-installer"
+    install -Dm755 "Equilotl-$pkgver" "${pkgdir}/usr/bin/equicord-installer"
     ln -s equicord-installer "${pkgdir}/usr/bin/Equilotl"
     ln -s equicord-installer "${pkgdir}/usr/bin/equilotl"
 }

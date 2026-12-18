@@ -1,5 +1,5 @@
 [hydralauncher-gameonedev-bin]
-source = "github"
+source = "github_asset"
 github = "GameOneDev/hydra"
-use_max_tag = true
 prefix = "v"
+asset_regex = '(?:Hydra|hydralauncher)-{version}-linux-amd64\.deb'

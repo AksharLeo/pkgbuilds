@@ -1,0 +1,4 @@
+[gearlever]
+source = "github"
+github = "mijorus/gearlever"
+use_max_release = true

@@ -4,6 +4,19 @@ on:
   schedule:
     - cron: '0 */4 * * *'
   workflow_dispatch:
+    inputs:
+      channel:
+        description: Release channel for this run
+        type: choice
+        default: configured
+        options:
+          - configured
+          - stable
+          - prerelease
+
+concurrency:
+  group: package-updates
+  cancel-in-progress: false
 
 permissions:
   contents: write
@@ -12,128 +25,61 @@ permissions:
 jobs:
   update-packages:
     runs-on: ubuntu-latest
+    timeout-minutes: 45
     container:
       image: archlinux:base-devel
+    defaults:
+      run:
+        shell: bash
     steps:
       - name: Install dependencies
         run: |
-          pacman -Syu --noconfirm git jq nvchecker pacman-contrib
+          pacman -Syu --noconfirm git nvchecker pacman-contrib
+          useradd --create-home builder
 
-      - name: Checkout repository
-        uses: actions/checkout@v4
-
-      - name: Configure Git
-        run: |
-          git config --global user.name "github-actions[bot]"
-          git config --global user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git config --global --add safe.directory "*"
-          
-          # makepkg maliciously overrides GIT_CONFIG_SYSTEM to point to this directory
-          # and points GIT_CONFIG_GLOBAL to /dev/null to intentionally blind Git.
-          # We must inject our safe.directory directly into makepkg's secret config file!
-          mkdir -p /etc/makepkg.d
-          echo -e "[safe]\n\tdirectory = *" > /etc/makepkg.d/gitconfig
-
-      - name: Check and Update Packages
-        run: |
-          # Patch makepkg to allow running as root in this disposable CI container
-          sed -i 's/EUID == 0/EUID == -1/' /usr/bin/makepkg
-          
-          cd $GITHUB_WORKSPACE
-          for pkg in */ ; do
-            pkg=${pkg%/}
-            if [ -f "$pkg/.nvchecker.toml" ]; then
-              echo "Checking $pkg..."
-              cd "$pkg"
-              
-              result=$(nvchecker -c .nvchecker.toml --logger json 2>/dev/null | grep '"version":' || true)
-              
-              if [ ! -z "$result" ]; then
-                new_version=$(echo "$result" | jq -r '.version')
-                
-                if grep -q 'source = "aur"' .nvchecker.toml; then
-                  new_version=${new_version%-*}
-                fi
-                
-                safe_version=${new_version//-/_}
-                
-                # Check current version in PKGBUILD
-                current_version=$(grep '^pkgver=' PKGBUILD | cut -d= -f2 | tr -d "\"'")
-                
-                if [ "$safe_version" != "$current_version" ]; then
-                  echo "Update found for $pkg: $current_version -> $safe_version"
-                  
-                  sed -i "s/^pkgver=.*/pkgver=$safe_version/" PKGBUILD
-                  sed -i "s/^pkgrel=.*/pkgrel=1/" PKGBUILD
-                  
-                  if grep -q '^_build=' PKGBUILD; then
-                    if [ "$pkg" == "antigravity" ]; then
-                      new_build=$(curl -sL --compressed https://antigravity.google/download | grep -o "antigravity-hub/$new_version-[0-9]*" | head -n 1 | awk -F- '{print $NF}')
-                      if [ -n "$new_build" ]; then
-                        sed -i "s/^_build=.*/_build=$new_build/" PKGBUILD
-                      fi
-                    fi
-                  fi
-
-                  if ! updpkgsums; then
-                    echo "::warning::Skipping $pkg because checksum generation failed"
-                    git checkout -- PKGBUILD .SRCINFO
-                    git clean -dfx -- .
-                    cd ..
-                    continue
-                  fi
-
-                  bad_download=false
-                  for f in *.7z *.tar.gz *.tgz *.tar.xz *.tar.bz2 *.tar.zst *.zip *.deb *.rpm *.AppImage; do
-                    [ -e "$f" ] || continue
-                    mime=$(file --mime-type -b "$f")
-                    if [[ "$mime" == text/* ]]; then
-                      echo "::warning::Downloaded file $f for $pkg has unexpected MIME type $mime (likely a redirect or error page)"
-                      bad_download=true
-                      break
-                    fi
-                  done
-                  if [ "$bad_download" = true ]; then
-                    git checkout -- PKGBUILD .SRCINFO
-                    git clean -dfx -- .
-                    cd ..
-                    continue
-                  fi
-
-                  if ! makepkg --printsrcinfo > .SRCINFO; then
-                    echo "::warning::Skipping $pkg because .SRCINFO generation failed"
-                    git checkout -- PKGBUILD .SRCINFO
-                    git clean -dfx -- .
-                    cd ..
-                    continue
-                  fi
-                  
-                  # Some packages might have a pkgver() function that updates the version
-                  true_version=$(awk -F ' = ' '/^\s*pkgver =/ {print $2; exit}' .SRCINFO)
-                  if [ ! -z "$true_version" ] && [ "$true_version" != "$safe_version" ]; then
-                    sed -i "s/^pkgver=.*/pkgver=$true_version/" PKGBUILD
-                    makepkg --printsrcinfo > .SRCINFO
-                    new_version=$true_version
-                  fi
-                  
-                  git add PKGBUILD .SRCINFO
-                  git commit -m "upg($pkg): update to $new_version" || echo "No changes to commit"
-                else
-                  echo "$pkg is already up to date ($current_version)."
-                fi
-              fi
-              cd ..
-            fi
-          done
-          
-          # Clean up all downloaded tarballs and source files so create-pull-request
-          # doesn't mistakenly try to commit them and hit the 100MB size limit.
-          git clean -dfx
-
-      - name: Create Pull Request
-        uses: peter-evans/create-pull-request@v6
+      - uses: actions/checkout@v6
         with:
-          title: "Automated Package Updates"
-          body: "Automated package updates by nvchecker."
-          branch: "auto-updates"
+          persist-credentials: false
+
+      - name: Test updater
+        run: runuser -u builder -- python -B -m unittest discover -s .github/scripts
+
+      - name: Check and update packages
+        id: check
+        env:
+          CHANNEL: ${{ inputs.channel || 'configured' }}
+        run: |
+          git config --global --add safe.directory "$GITHUB_WORKSPACE"
+          chown builder */PKGBUILD */.SRCINFO
+          report=$(mktemp)
+          chown builder "$report"
+          status=0
+          runuser -u builder -- python .github/scripts/update.py --channel "$CHANNEL" --summary "$report" || status=$?
+          cat "$report" >> "$GITHUB_STEP_SUMMARY"
+          if (( status == 3 )); then
+            echo "failed=true" >> "$GITHUB_OUTPUT"
+          elif (( status != 0 )); then
+            exit "$status"
+          fi
+          if ! git diff --quiet -- '*/PKGBUILD' '*/.SRCINFO'; then
+            echo "changed=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Create pull request for validated updates
+        if: steps.check.outputs.changed == 'true'
+        uses: peter-evans/create-pull-request@v8
+        with:
+          title: Automated Package Updates
+          body: Automated package updates by nvchecker. See the workflow summary for individual results.
+          branch: auto-updates
+          commit-message: Update packages from upstream
+          add-paths: |
+            */PKGBUILD
+            */.SRCINFO
           delete-branch: true
+
+      - name: Report package failures
+        if: steps.check.outputs.failed == 'true'
+        run: |
+          echo "::error::One or more packages failed. See the job summary for details."
+          exit 1

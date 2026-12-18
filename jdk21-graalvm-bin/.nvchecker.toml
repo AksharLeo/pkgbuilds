@@ -1,0 +1,6 @@
+[jdk21-graalvm-bin]
+source = "github"
+github = "graalvm/graalvm-ce-builds"
+use_max_tag = true
+prefix = "jdk-"
+include_regex = 'jdk-21(?:\.[0-9]+)*(?:-[A-Za-z].*)?'

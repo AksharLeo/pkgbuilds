@@ -2,3 +2,4 @@
 source = "git"
 git = "https://github.com/alou-S/omen-fan.git"
 branch = "main"
+use_commit = true
