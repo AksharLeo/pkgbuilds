@@ -1,6 +1,6 @@
 pkgbase = hydralauncher-gameonedev-bin
 	pkgdesc = Hydra Neo game launcher (GameOneDev fork)
-	pkgver = 5.0.2beta.1
+	pkgver = 5.0.2beta.2
 	pkgrel = 1
 	url = https://github.com/GameOneDev/hydra
 	arch = x86_64
@@ -39,7 +39,7 @@ pkgbase = hydralauncher-gameonedev-bin
 	replaces = hydra-launcher
 	replaces = hydra-launcher-bin
 	options = !strip
-	source = https://github.com/GameOneDev/hydra/releases/download/v5.0.2-beta.1/Hydra-5.0.2-beta.1-linux-amd64.deb
-	sha256sums = eec1565dc69bd1b0a13c81cf213e24c51fec9e1e290e056afb2affc9d017fa3a
+	source = https://github.com/GameOneDev/hydra/releases/download/v5.0.2-beta.2/Hydra-5.0.2-beta.2-linux-amd64.deb
+	sha256sums = ddc718eb1cf2d887b01febef96d6edcd58284934c1ba0dfaad44f4e5773bc698
 
 pkgname = hydralauncher-gameonedev-bin
