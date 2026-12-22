@@ -1,8 +1,8 @@
 # Maintainer: aksharleo
 
 pkgname=hydralauncher-gameonedev-bin
-pkgver=5.0.2beta.2
-_pkgver=5.0.2-beta.2
+pkgver=5.0.3beta.1
+_pkgver=5.0.3-beta.1
 pkgrel=1
 pkgdesc="Hydra Neo game launcher (GameOneDev fork)"
 arch=('x86_64')
@@ -17,7 +17,7 @@ depends=('alsa-lib' 'dav1d' 'fontconfig' 'gcc-libs' 'gdk-pixbuf2' 'glib2' 'glibc
          'systemd-libs' 'webkit2gtk-4.1' 'zlib')
 options=('!strip')
 source=("${url}/releases/download/v${_pkgver}/Hydra-${_pkgver}-linux-amd64.deb")
-sha256sums=('ddc718eb1cf2d887b01febef96d6edcd58284934c1ba0dfaad44f4e5773bc698')
+sha256sums=('16f1428a98f7c137adadab68fcffd1af7732ba806aced663dcbdcfe8344e44f4')
 
 package() {
     bsdtar -xf data.tar.xz -C "${pkgdir}" --no-same-permissions --no-same-owner
