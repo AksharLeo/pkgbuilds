@@ -1,6 +1,6 @@
 pkgbase = flydigi-linux-git
 	pkgdesc = Linux configuration tool for Flydigi controllers (Direwolf 4) — GTK 4 GUI with profile management, gyro-to-mouse, macros, and vibration control
-	pkgver = r19.dacbc10
+	pkgver = r20.a8dea57
 	pkgrel = 1
 	url = https://github.com/AksharLeo/Flydigi-Linux
 	install = flydigi-linux-git.install
