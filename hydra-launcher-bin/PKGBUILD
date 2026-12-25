@@ -4,9 +4,9 @@
 # Contributor: Fhilipe Coelho <fhilipecoelho.dev@gmail.com>
 
 pkgname=hydra-launcher-bin
-pkgver=5.0.3
-_pkgver=5.0.3
-_build=7b6420b
+pkgver=5.0.4
+_pkgver=5.0.4
+_build=b6b6f07
 pkgrel=1
 pkgdesc="Hydra Neo game launcher"
 arch=('x86_64')
@@ -19,7 +19,7 @@ depends=('alsa-lib' 'dav1d' 'fontconfig' 'gcc-libs' 'gdk-pixbuf2' 'glib2' 'glibc
          'systemd-libs' 'webkit2gtk-4.1' 'zlib')
 options=('!strip')
 source=("${url}/releases/download/v${_pkgver}/Hydra-Neo-${_pkgver}-${_build}-amd64.deb")
-sha256sums=('0ca898824d5a2c5bb4192f29607a79c9a5aafea3b4ae6c25bc2007b69507ce4c')
+sha256sums=('2f69865fafbb4d83527e23199dad9bd5bc21c6ff5275f796e7e213b8104ec9f0')
 
 package() {
     bsdtar -xf data.tar.xz -C "${pkgdir}" --no-same-permissions --no-same-owner
