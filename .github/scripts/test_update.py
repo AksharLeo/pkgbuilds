@@ -55,6 +55,26 @@ class UpdateTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "Unexpected download"):
             update.validate_downloads(self.pkg, {"PKGBUILD", ".SRCINFO", ".nvchecker.toml"})
 
+    def test_report_groups_results_and_escapes_errors(self):
+        report = update.render_report([
+            ("same", "stable", "Current", "1.0"),
+            ("older", "stable", "Held", "2.0 → 1.0 (not newer in pacman)"),
+            ("bad", "stable", "Failed", "404 | <html>"),
+            ("demo", "prerelease", "Updated", "1.0 → 2.0rc1"),
+        ])
+        self.assertIn("1 updated · 1 failed · 1 held · 1 current", report)
+        self.assertIn("`demo` | prerelease | <code>1.0 → 2.0rc1", report)
+        self.assertIn("404 &#124; &lt;html&gt;", report)
+        self.assertIn("not newer in pacman", report)
+        self.assertLess(report.index("### Failed"), report.index("<details>"))
+        self.assertIn("`same`", report.split("<details>")[1].split("</details>")[0])
+
+    def test_preview_does_not_claim_updates_were_applied(self):
+        report = update.render_report([("demo", "stable", "Available", "1 → 2")], True)
+        self.assertIn("1 available · 0 failed", report)
+        self.assertNotIn("### Failed", report)
+        self.assertNotIn("Updated", report)
+
     def test_partial_failure_keeps_only_valid_pair(self):
         for pkg in ("broken", "pinned", "missing"):
             shutil.copytree(self.pkg, pkg)
@@ -84,7 +104,11 @@ class UpdateTests(unittest.TestCase):
         with patch.object(update, "check", check), patch.object(update, "run", run), \
                 patch("sys.argv", ["update", "--summary", "summary"]), redirect_stdout(io.StringIO()):
             self.assertEqual(update.main(), 3)
-        self.assertIn("3 failed", Path("summary").read_text())
+        report = Path("summary").read_text()
+        self.assertIn("1 updated · 3 failed", report)
+        self.assertIn("checksum failure", report)
+        self.assertIn("version check — No version", report)
+        self.assertIn("primary download URL stayed pinned", report)
         self.assertIn("_pkgver=2.0-rc1", (self.pkg / "PKGBUILD").read_text())
         self.assertIn("pkgver = 2.0rc1", (self.pkg / ".SRCINFO").read_text())
         self.assertFalse(list(Path(".").glob("*/*.deb")))

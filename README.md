@@ -9,7 +9,7 @@ This repository contains PKGBUILDs for some Arch Linux packages I use, and I wil
 
 [Update PKGBUILDs](.github/workflows/update.yml) checks tracked packages every four hours. It runs up to four upstream checks at once. Each update gets a temporary directory for downloads, checksum generation and metadata checks. Only validated changes to `PKGBUILD` and `.SRCINFO` go into the `auto-updates` pull request.
 
-The job summary lists each package, its channel and its result. **Held** means pacman would treat the candidate as the same version or a downgrade. **Failed** means a check or update could not be validated. The workflow proposes successful updates first, then marks the run as failed so errors remain visible. Checksums verify the downloaded files. CI does not build or launch each application.
+The automated PR description and job summary show version changes, failures, held packages and a collapsible list of current packages. Both link to the run logs. If nothing updates, the report stays in the job summary. **Held** means pacman would treat the candidate as the same version or a downgrade. **Failed** means a check or update could not be validated. The workflow proposes successful updates first, then marks the run as failed so errors remain visible. Checksums verify the downloaded files. CI does not build or launch each application.
 
 ### Choosing a release channel
 

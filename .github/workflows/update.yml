@@ -55,6 +55,9 @@ jobs:
           chown builder "$report"
           status=0
           runuser -u builder -- python .github/scripts/update.py --channel "$CHANNEL" --summary "$report" || status=$?
+          printf '\n[View workflow logs](%s/%s/actions/runs/%s/attempts/%s)\n' \
+            "$GITHUB_SERVER_URL" "$GITHUB_REPOSITORY" "$GITHUB_RUN_ID" "$GITHUB_RUN_ATTEMPT" >> "$report"
+          echo "report=$report" >> "$GITHUB_OUTPUT"
           cat "$report" >> "$GITHUB_STEP_SUMMARY"
           if (( status == 3 )); then
             echo "failed=true" >> "$GITHUB_OUTPUT"
@@ -70,7 +73,7 @@ jobs:
         uses: peter-evans/create-pull-request@v8
         with:
           title: Automated Package Updates
-          body: Automated package updates by nvchecker. See the workflow summary for individual results.
+          body-path: ${{ steps.check.outputs.report }}
           branch: auto-updates
           commit-message: Update packages from upstream
           add-paths: |

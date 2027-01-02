@@ -143,6 +143,30 @@ def update(package, files, candidate, dry_run):
         return "Updated", f"{old} → {new}", build.read_text(), info
 
 
+def render_report(rows, check_only=False):
+    change = "Available" if check_only else "Updated"
+    groups = {status: [] for status in (change, "Failed", "Held", "Current")}
+    for package, channel, status, detail in rows:
+        # Keep diagnostics from upstream inside a single literal table cell.
+        safe = html.escape(detail).replace("|", "&#124;").replace("`", "&#96;")
+        groups[status].append(f"| `{package}` | {channel} | <code>{safe}</code> |")
+
+    counts = " · ".join(f"{len(items)} {status.lower()}" for status, items in groups.items())
+    lines = [f"## {len(rows)} packages checked", "", counts, ""]
+    for status, items in groups.items():
+        if not items:
+            continue
+        if status == "Current":
+            lines.extend([f"<details><summary>Already current ({len(items)})</summary>", ""])
+        else:
+            lines.extend([f"### {status}", ""])
+        column = {change: "Previous → New", "Current": "Version"}.get(status, "Reason")
+        lines.extend([f"| Package | Channel | {column} |", "|---|---|---|", *items, ""])
+        if status == "Current":
+            lines.extend(["</details>", ""])
+    return "\n".join(lines)
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--channel", choices=("configured", "stable", "prerelease"), default="configured")
@@ -196,12 +220,9 @@ def main():
                     (pkg / "PKGBUILD").write_text(outputs[0])
                     (pkg / ".SRCINFO").write_text(outputs[1])
             print(f"{pkg} ({channel(pkg)}) — {status} — {detail}", flush=True)
-            safe = html.escape(detail).replace("|", "&#124;")
-            rows.append(f"| {pkg} | {channel(pkg)} | {status} | {safe} |")
+            rows.append((pkg, channel(pkg), status, detail))
     if args.summary:
-        args.summary.write_text(f"## {len(rows)} packages checked, {failed} failed\n\n"
-                                "| Package | Channel | Result | Version or reason |\n|---|---|---|---|\n"
-                                + "\n".join(rows) + "\n")
+        args.summary.write_text(render_report(rows, args.check_only))
     return 3 if failed else 0
 
 
