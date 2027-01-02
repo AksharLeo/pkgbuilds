@@ -12,6 +12,7 @@ import unittest
 from unittest.mock import patch
 
 import update
+import package_commits
 
 
 class UpdateTests(unittest.TestCase):
@@ -74,6 +75,41 @@ class UpdateTests(unittest.TestCase):
         self.assertIn("1 available · 0 failed", report)
         self.assertNotIn("### Failed", report)
         self.assertNotIn("Updated", report)
+
+    def test_package_commits_and_reused_branch_links(self):
+        for name in ("second", "broken"):
+            shutil.copytree(self.pkg, name)
+        git = lambda *args: update.run(Path.cwd(), "git", *args).strip()
+        git("init", "-q")
+        git("config", "user.name", "Test")
+        git("config", "user.email", "test@example.org")
+        git("config", "commit.gpgsign", "false")
+        git("add", ".")
+        git("commit", "-qm", "baseline")
+        base = git("rev-parse", "HEAD")
+        rows = [("demo", "stable", "Updated", "1.0 → 2.0"),
+                ("broken", "stable", "Failed", "checksum failure"),
+                ("second", "prerelease", "Updated", "1.0 → 3.0rc1")]
+        for name, _, _, _ in rows:
+            for file in ["PKGBUILD", ".SRCINFO"]:
+                Path(name, file).write_text("changed")
+        links = package_commits.commit_updates(rows, "https://github.com/test/repo")
+        self.assertEqual(git("rev-list", "--count", f"{base}..HEAD"), "2")
+        self.assertEqual(set(links), {"demo", "second"})
+        report = update.render_report(rows, links=links)
+        self.assertIn("Previous → New | Commit |", report)
+        for name, (sha, url) in links.items():
+            paths = git("show", "--format=", "--name-only", sha).splitlines()
+            self.assertEqual(paths, [f"{name}/.SRCINFO", f"{name}/PKGBUILD"])
+            self.assertIn(f"[`{sha[:7]}`]({url})", report)
+        self.assertIn("checksum failure", report)
+        published = [{"sha": "123456789", "html_url": "https://example.org/" + name,
+                      "commit": {"message": git("show", "-s", "--format=%s", sha)}}
+                     for name, (sha, _) in reversed(links.items())]
+        refreshed = package_commits.published_links(rows, published)
+        for name in links:
+            self.assertEqual(refreshed[name], ("123456789", "https://example.org/" + name))
+        self.assertEqual(package_commits.commit_updates(rows[1:2], "unused"), {})
 
     def test_partial_failure_keeps_only_valid_pair(self):
         for pkg in ("broken", "pinned", "missing"):

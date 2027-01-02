@@ -143,13 +143,17 @@ def update(package, files, candidate, dry_run):
         return "Updated", f"{old} → {new}", build.read_text(), info
 
 
-def render_report(rows, check_only=False):
+def render_report(rows, check_only=False, links=None):
     change = "Available" if check_only else "Updated"
     groups = {status: [] for status in (change, "Failed", "Held", "Current")}
     for package, channel, status, detail in rows:
         # Keep diagnostics from upstream inside a single literal table cell.
         safe = html.escape(detail).replace("|", "&#124;").replace("`", "&#96;")
-        groups[status].append(f"| `{package}` | {channel} | <code>{safe}</code> |")
+        row = f"| `{package}` | {channel} | <code>{safe}</code> |"
+        if status == "Updated" and links is not None:
+            sha, url = links[str(package)]
+            row += f" [`{sha[:7]}`]({url}) |"
+        groups[status].append(row)
 
     counts = " · ".join(f"{len(items)} {status.lower()}" for status, items in groups.items())
     lines = [f"## {len(rows)} packages checked", "", counts, ""]
@@ -161,7 +165,9 @@ def render_report(rows, check_only=False):
         else:
             lines.extend([f"### {status}", ""])
         column = {change: "Previous → New", "Current": "Version"}.get(status, "Reason")
-        lines.extend([f"| Package | Channel | {column} |", "|---|---|---|", *items, ""])
+        commits = status == "Updated" and links is not None
+        header = f"| Package | Channel | {column} |" + (" Commit |" if commits else "")
+        lines.extend([header, "|---|---|---|" + ("---|" if commits else ""), *items, ""])
         if status == "Current":
             lines.extend(["</details>", ""])
     return "\n".join(lines)
@@ -172,6 +178,7 @@ def main():
     parser.add_argument("--channel", choices=("configured", "stable", "prerelease"), default="configured")
     parser.add_argument("--check-only", action="store_true")
     parser.add_argument("--summary", type=Path)
+    parser.add_argument("--results", type=Path)
     args = parser.parse_args()
     root = Path.cwd()
     scripts = Path(__file__).resolve().parent
@@ -220,7 +227,9 @@ def main():
                     (pkg / "PKGBUILD").write_text(outputs[0])
                     (pkg / ".SRCINFO").write_text(outputs[1])
             print(f"{pkg} ({channel(pkg)}) — {status} — {detail}", flush=True)
-            rows.append((pkg, channel(pkg), status, detail))
+            rows.append((str(pkg), channel(pkg), status, detail))
+    if args.results:
+        args.results.write_text(json.dumps(rows))
     if args.summary:
         args.summary.write_text(render_report(rows, args.check_only))
     return 3 if failed else 0

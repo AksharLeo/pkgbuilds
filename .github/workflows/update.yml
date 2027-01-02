@@ -34,7 +34,7 @@ jobs:
     steps:
       - name: Install dependencies
         run: |
-          pacman -Syu --noconfirm git nvchecker pacman-contrib
+          pacman -Syu --noconfirm git github-cli nvchecker pacman-contrib
           useradd --create-home builder
 
       - uses: actions/checkout@v6
@@ -51,35 +51,53 @@ jobs:
         run: |
           git config --global --add safe.directory "$GITHUB_WORKSPACE"
           chown builder */PKGBUILD */.SRCINFO
+          results=$(mktemp)
           report=$(mktemp)
-          chown builder "$report"
+          chown builder "$results"
           status=0
-          runuser -u builder -- python .github/scripts/update.py --channel "$CHANNEL" --summary "$report" || status=$?
-          printf '\n[View workflow logs](%s/%s/actions/runs/%s/attempts/%s)\n' \
-            "$GITHUB_SERVER_URL" "$GITHUB_REPOSITORY" "$GITHUB_RUN_ID" "$GITHUB_RUN_ATTEMPT" >> "$report"
-          echo "report=$report" >> "$GITHUB_OUTPUT"
-          cat "$report" >> "$GITHUB_STEP_SUMMARY"
+          runuser -u builder -- python .github/scripts/update.py --channel "$CHANNEL" --results "$results" || status=$?
           if (( status == 3 )); then
             echo "failed=true" >> "$GITHUB_OUTPUT"
           elif (( status != 0 )); then
             exit "$status"
           fi
-          if ! git diff --quiet -- '*/PKGBUILD' '*/.SRCINFO'; then
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          base=$(git rev-parse HEAD)
+          python -B .github/scripts/package_commits.py commit "$results" "$report"
+          head=$(git rev-parse HEAD)
+          echo "report=$report" >> "$GITHUB_OUTPUT"
+          echo "results=$results" >> "$GITHUB_OUTPUT"
+          if [[ "$head" != "$base" ]]; then
             echo "changed=true" >> "$GITHUB_OUTPUT"
+            echo "head=$head" >> "$GITHUB_OUTPUT"
           fi
 
       - name: Create pull request for validated updates
+        id: pr
         if: steps.check.outputs.changed == 'true'
         uses: peter-evans/create-pull-request@v8
         with:
           title: Automated Package Updates
           body-path: ${{ steps.check.outputs.report }}
           branch: auto-updates
-          commit-message: Update packages from upstream
-          add-paths: |
-            */PKGBUILD
-            */.SRCINFO
           delete-branch: true
+
+      - name: Refresh links if the published commits differ
+        if: steps.pr.outputs.pull-request-number && steps.pr.outputs.pull-request-head-sha != steps.check.outputs.head
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR: ${{ steps.pr.outputs.pull-request-number }}
+          REPORT: ${{ steps.check.outputs.report }}
+          RESULTS: ${{ steps.check.outputs.results }}
+        run: |
+          gh api --paginate --slurp "repos/$GITHUB_REPOSITORY/pulls/$PR/commits" |
+            python -B .github/scripts/package_commits.py published "$RESULTS" "$REPORT"
+          gh api --method PATCH "repos/$GITHUB_REPOSITORY/pulls/$PR" -F "body=@$REPORT" --silent
+
+      - name: Publish package summary
+        if: always() && steps.check.outputs.report
+        run: cat "${{ steps.check.outputs.report }}" >> "$GITHUB_STEP_SUMMARY"
 
       - name: Report package failures
         if: steps.check.outputs.failed == 'true'
